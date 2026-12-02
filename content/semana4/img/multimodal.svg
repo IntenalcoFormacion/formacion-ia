@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 400" font-family="Segoe UI, system-ui, sans-serif">
+  <rect width="860" height="400" rx="16" fill="#2d3746"/>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#9bb0c8"/></marker>
+  </defs>
+  <text x="40" y="42" fill="#9bb0c8" font-size="14" font-weight="700" letter-spacing="1.5">ENTRADAS</text>
+  <g font-size="16" fill="#fff">
+    <rect x="40" y="62" width="200" height="56" rx="12" fill="#323d50" stroke="#3d4d63"/>
+    <text x="64" y="97" font-size="22">✎</text><text x="98" y="96">Texto</text>
+    <rect x="40" y="132" width="200" height="56" rx="12" fill="#323d50" stroke="#1ab6c6" stroke-width="2"/>
+    <text x="64" y="167" font-size="22">▣</text><text x="98" y="166">Imagen / foto</text>
+    <rect x="40" y="202" width="200" height="56" rx="12" fill="#323d50" stroke="#c9a84c" stroke-width="2"/>
+    <text x="64" y="237" font-size="22">♪</text><text x="98" y="236">Audio / voz</text>
+    <rect x="40" y="272" width="200" height="56" rx="12" fill="#323d50" stroke="#3d4d63"/>
+    <text x="64" y="307" font-size="22">▤</text><text x="98" y="306">PDF / documento</text>
+  </g>
+  <g stroke="#9bb0c8" stroke-width="2" fill="none" marker-end="url(#a)">
+    <path d="M240,90 C300,90 300,190 352,195"/>
+    <path d="M240,160 C300,160 300,195 352,198"/>
+    <path d="M240,230 C300,230 300,202 352,202"/>
+    <path d="M240,300 C300,300 300,208 352,205"/>
+  </g>
+  <rect x="356" y="120" width="190" height="160" rx="20" fill="#1ab6c6" fill-opacity=".14" stroke="#1ab6c6" stroke-width="2"/>
+  <text x="451" y="180" text-anchor="middle" fill="#1ab6c6" font-size="20" font-weight="800">Modelo</text>
+  <text x="451" y="206" text-anchor="middle" fill="#1ab6c6" font-size="20" font-weight="800">multimodal</text>
+  <text x="451" y="238" text-anchor="middle" fill="#9bb0c8" font-size="13">Claude · Gemini</text>
+  <path d="M546,200 L612,200" stroke="#9bb0c8" stroke-width="2" marker-end="url(#a)"/>
+  <text x="620" y="42" fill="#9bb0c8" font-size="14" font-weight="700" letter-spacing="1.5">SALIDA</text>
+  <rect x="616" y="140" width="204" height="120" rx="12" fill="#323d50" stroke="#c9a84c" stroke-width="2"/>
+  <text x="636" y="172" fill="#c9a84c" font-size="16" font-weight="700">Texto generado</text>
+  <text x="636" y="198" fill="#dfe7f1" font-size="13">descripción, resumen,</text>
+  <text x="636" y="218" fill="#dfe7f1" font-size="13">transcripción, JSON,</text>
+  <text x="636" y="238" fill="#dfe7f1" font-size="13">clasificación…</text>
+  <text x="430" y="372" text-anchor="middle" fill="#9bb0c8" font-size="13">Un solo mensaje puede mezclar varios tipos de contenido: «mira esta foto y escucha este audio, luego compáralos».</text>
+</svg>

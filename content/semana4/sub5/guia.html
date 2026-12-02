@@ -1,0 +1,62 @@
+<h3>Encadena Gemini y Claude</h3>
+<p class="lead">En las semanas 2 y 3 encadenamos nodos en n8n. Ahora haremos lo mismo en Python: la salida de un modelo se convierte en la entrada del siguiente. Construiremos un generador de <strong>actas de reunión</strong> a partir de una nota de voz.</p>
+
+<figure>
+  <img class="dark" src="../img/pipeline.svg" alt="Audio → Gemini transcribe → texto → Claude analiza → informe" />
+  <figcaption>Figura 3. Mini flujo: Gemini escucha, Claude redacta.</figcaption>
+</figure>
+
+<h4>Paso 1 — Gemini transcribe</h4>
+<p>Reutilizamos la función de la guía anterior, pero le pedimos <em>solo</em> la transcripción, sin comentarios:</p>
+<pre><code>transcripcion = preguntar_a_gemini_sobre_audio(
+    ruta_audio,
+    <span class="s">"Transcribe fielmente este audio en español. Devuelve solo la transcripción."</span>
+)
+print(transcripcion[:500], <span class="s">"..."</span>)</code></pre>
+
+<h4>Paso 2 — Claude redacta el acta</h4>
+<p>Usamos un <strong>mensaje de sistema</strong> (<code>system</code>) para fijar el rol, igual que el «System Prompt» del nodo LLM Chain en n8n:</p>
+<pre><code>ROL = <span class="s">"""Eres secretario académico de INTENALCO. A partir de la transcripción
+de una reunión redactas actas claras y formales en español, con estas secciones:
+1. Temas tratados  2. Decisiones  3. Tareas (responsable · fecha límite)
+4. Pendientes para la próxima reunión. Si un dato no aparece, escribe «No mencionado»."""</span>
+
+<span class="k">def</span> redactar_acta(transcripcion):
+    r = claude.messages.create(
+        model=MODELO_CLAUDE,
+        max_tokens=4000,
+        system=ROL,
+        messages=[{<span class="s">"role"</span>: <span class="s">"user"</span>,
+                   <span class="s">"content"</span>: <span class="s">f"Transcripción:\n\n{transcripcion}"</span>}],
+    )
+    <span class="k">return</span> <span class="s">""</span>.join(b.text <span class="k">for</span> b <span class="k">in</span> r.content <span class="k">if</span> b.type == <span class="s">"text"</span>)
+
+acta = redactar_acta(transcripcion)
+print(acta)</code></pre>
+
+<h4>Paso 3 — Todo en una sola función</h4>
+<pre><code><span class="k">def</span> audio_a_acta(ruta_audio):
+    texto = preguntar_a_gemini_sobre_audio(
+        ruta_audio, <span class="s">"Transcribe fielmente este audio en español. Devuelve solo la transcripción."</span>)
+    <span class="k">return</span> texto, redactar_acta(texto)
+
+transcripcion, acta = audio_a_acta(ruta_audio)</code></pre>
+<p>Esta función <code>audio_a_acta</code> es el «cerebro» que conectaremos a una interfaz con Gradio en la guía 7.</p>
+
+<h4>Paso 4 (opcional) — Guarda el resultado</h4>
+<pre><code><span class="k">with</span> open(<span class="s">"acta.md"</span>, <span class="s">"w"</span>, encoding=<span class="s">"utf-8"</span>) <span class="k">as</span> f:
+    f.write(acta)
+files.download(<span class="s">"acta.md"</span>)   <span class="c"># descarga el archivo a tu computador</span></code></pre>
+
+<h4>¿Por qué dividir el trabajo?</h4>
+<ul>
+  <li><strong>Capacidades</strong>: Gemini recibe audio; la API de Claude no.</li>
+  <li><strong>Control</strong>: puedes revisar la transcripción antes de generar el acta y detectar errores de reconocimiento.</li>
+  <li><strong>Reutilización</strong>: la misma transcripción sirve para un acta, un resumen para estudiantes o preguntas de repaso.</li>
+  <li><strong>Mismo patrón que n8n</strong>: cada paso es un «nodo»; en Python los nodos son funciones.</li>
+</ul>
+
+<div class="callout">
+  <span class="callout-title">Variación con imágenes</span>
+  El mismo patrón funciona con fotos: Gemini lee una foto de un tablero o de una guía impresa → Claude la convierte en un cuestionario de 5 preguntas con respuestas. ¡Pruébalo!
+</div>

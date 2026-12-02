@@ -1,0 +1,85 @@
+<h3>App multimodal con Gradio</h3>
+<p class="lead">Juntamos todo lo de la semana en una sola aplicación con dos pestañas: una para analizar imágenes eligiendo el modelo (Claude o Gemini) y otra que convierte una nota de voz en un acta. Usaremos <code>gr.Blocks</code>, que permite organizar la página a nuestro gusto.</p>
+
+<figure>
+  <img src="../img/gradio-app2-imagen.png" alt="Captura de la app multimodal: pestaña de análisis de imagen" />
+  <figcaption>Figura 6. Pestaña «Analizar imagen». Captura de la interfaz con un resultado de ejemplo.</figcaption>
+</figure>
+
+<h4>Interface vs. Blocks</h4>
+<table>
+  <tr><th></th><th><code>gr.Interface</code></th><th><code>gr.Blocks</code></th></tr>
+  <tr><td>Ideal para</td><td>Una función, una pantalla</td><td>Varias funciones, pestañas, columnas</td></tr>
+  <tr><td>Diseño</td><td>Automático</td><td>Tú decides filas, columnas y botones</td></tr>
+  <tr><td>Eventos</td><td>Un botón «Submit»</td><td>Cada botón llama a la función que quieras</td></tr>
+</table>
+
+<h4>Paso 1 — Las funciones que conectan la interfaz con la IA</h4>
+<p>Estas funciones usan lo construido en las guías 3, 4 y 5 (ejecuta esas celdas primero). Además validan que el usuario sí haya cargado algo:</p>
+<pre><code><span class="k">import</span> gradio <span class="k">as</span> gr
+
+<span class="k">def</span> analizar_imagen(imagen, instruccion, modelo):
+    <span class="k">if</span> imagen <span class="k">is</span> None:
+        <span class="k">return</span> <span class="s">"⚠️ Primero sube una imagen."</span>
+    <span class="k">if</span> modelo == <span class="s">"Claude"</span>:
+        <span class="k">return</span> preguntar_a_claude_sobre_imagen(imagen, instruccion)
+    <span class="k">return</span> preguntar_a_gemini_sobre_imagen(imagen, instruccion)
+
+<span class="k">def</span> procesar_audio(audio):
+    <span class="k">if</span> audio <span class="k">is</span> None:
+        <span class="k">return</span> <span class="s">""</span>, <span class="s">"⚠️ Graba o sube un audio."</span>
+    <span class="k">return</span> audio_a_acta(audio)      <span class="c"># devuelve (transcripción, acta)</span></code></pre>
+
+<h4>Paso 2 — El diseño de la página</h4>
+<pre><code><span class="k">with</span> gr.Blocks(title=<span class="s">"Asistente multimodal INTENALCO"</span>) <span class="k">as</span> demo:
+    gr.Markdown(<span class="s">"# 🎓 Asistente multimodal INTENALCO\n"</span>
+                <span class="s">"Analiza fotos con Claude o Gemini y convierte notas de voz en actas."</span>)
+
+    <span class="k">with</span> gr.Tab(<span class="s">"📷 Analizar imagen"</span>):
+        <span class="k">with</span> gr.Row():
+            <span class="k">with</span> gr.Column():
+                img    = gr.Image(type=<span class="s">"filepath"</span>, label=<span class="s">"Imagen"</span>)
+                instr  = gr.Textbox(label=<span class="s">"¿Qué quieres saber?"</span>,
+                           value=<span class="s">"Describe esta imagen en 3 viñetas y sugiere un uso didáctico."</span>)
+                modelo = gr.Radio([<span class="s">"Claude"</span>, <span class="s">"Gemini"</span>], value=<span class="s">"Claude"</span>, label=<span class="s">"Modelo"</span>)
+                btn_img = gr.Button(<span class="s">"Analizar"</span>, variant=<span class="s">"primary"</span>)
+            <span class="k">with</span> gr.Column():
+                salida_img = gr.Markdown(label=<span class="s">"Resultado"</span>)
+        btn_img.click(analizar_imagen, inputs=[img, instr, modelo], outputs=salida_img)
+
+    <span class="k">with</span> gr.Tab(<span class="s">"🎙️ Audio a acta"</span>):
+        <span class="k">with</span> gr.Row():
+            <span class="k">with</span> gr.Column():
+                aud     = gr.Audio(sources=[<span class="s">"microphone"</span>, <span class="s">"upload"</span>], type=<span class="s">"filepath"</span>, label=<span class="s">"Nota de voz"</span>)
+                btn_aud = gr.Button(<span class="s">"Generar acta"</span>, variant=<span class="s">"primary"</span>)
+                trans   = gr.Textbox(label=<span class="s">"Transcripción (Gemini)"</span>, lines=6)
+            <span class="k">with</span> gr.Column():
+                acta = gr.Markdown(label=<span class="s">"Acta (Claude)"</span>)
+        btn_aud.click(procesar_audio, inputs=aud, outputs=[trans, acta])
+
+demo.launch(share=True)</code></pre>
+
+<h4>Cómo leer este código</h4>
+<ol class="steps">
+  <li><code>with gr.Blocks()</code> abre el «lienzo». Todo lo que esté indentado dentro aparece en la página, en orden.</li>
+  <li><code>gr.Tab</code> crea pestañas; <code>gr.Row</code> pone elementos lado a lado; <code>gr.Column</code> los apila.</li>
+  <li>Cada componente se guarda en una variable (<code>img</code>, <code>modelo</code>…) para poder conectarlo.</li>
+  <li><code>btn_img.click(función, inputs=[…], outputs=…)</code> es el «cable»: al hacer clic, Gradio toma los valores de los <em>inputs</em>, llama a la función y pone el resultado en los <em>outputs</em>. Es como conectar nodos en n8n.</li>
+  <li>Cuando la función devuelve dos valores, <code>outputs</code> lleva una lista de dos componentes (transcripción y acta).</li>
+</ol>
+
+<figure>
+  <img src="../img/gradio-app2-audio.png" alt="Captura de la app multimodal: pestaña de audio a acta" />
+  <figcaption>Figura 7. Pestaña «Audio a acta»: graba con el micrófono o sube un archivo.</figcaption>
+</figure>
+
+<h4>Paso 3 — Comparte tu prototipo</h4>
+<ul>
+  <li><strong>Enlace temporal:</strong> <code>demo.launch(share=True)</code> genera un enlace <code>*.gradio.live</code> válido mientras el cuaderno esté abierto (máx. 72 h). Ideal para mostrarlo en clase.</li>
+  <li><strong>Publicación permanente:</strong> en <a href="https://huggingface.co/spaces" target="_blank">Hugging Face Spaces</a> crea un <em>Space</em> de tipo Gradio, sube un archivo <code>app.py</code> con todo el código y un <code>requirements.txt</code> con <code>anthropic</code> y <code>google-genai</code>. Las claves se guardan en <em>Settings → Variables and secrets</em> del Space, nunca en el código.</li>
+</ul>
+
+<div class="callout warn">
+  <span class="callout-title">Cuida tus créditos</span>
+  Cualquiera que tenga el enlace puede usar la app, y cada uso consume <strong>tu</strong> clave de API. Comparte el enlace solo con tu grupo y cierra la app (<code>demo.close()</code>) cuando termines. Para un Space público, agrega usuario y contraseña con <code>demo.launch(auth=("docente", "una-clave"))</code>.
+</div>

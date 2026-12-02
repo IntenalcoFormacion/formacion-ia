@@ -1,0 +1,47 @@
+<h3>¿Qué es un modelo multimodal?</h3>
+<p class="lead">Hasta ahora usamos la IA a través de n8n y de Claude en el navegador. Esta semana hablamos con los modelos directamente desde Python, y les enviamos algo más que texto: fotografías y grabaciones de audio.</p>
+
+<h4>De texto a «muchos modos»</h4>
+<p>Un <strong>modelo multimodal</strong> es un modelo de lenguaje capaz de recibir, en un mismo mensaje, distintos tipos de información —texto, imágenes, audio, documentos— y razonar sobre todos ellos a la vez. La respuesta sigue siendo texto, pero ese texto puede describir una foto, transcribir una nota de voz o comparar ambas.</p>
+
+<figure>
+  <img class="dark" src="../img/multimodal.svg" alt="Diagrama: texto, imagen, audio y PDF entran a un modelo multimodal que devuelve texto" />
+  <figcaption>Figura 1. Varias entradas, un solo modelo, una salida en texto.</figcaption>
+</figure>
+
+<h4>¿Qué acepta cada modelo?</h4>
+<table>
+  <tr><th>Tipo de entrada</th><th>API de Claude (Anthropic)</th><th>API de Gemini (Google)</th></tr>
+  <tr><td>Texto</td><td>✔</td><td>✔</td></tr>
+  <tr><td>Imágenes (JPG, PNG, GIF, WebP)</td><td>✔</td><td>✔</td></tr>
+  <tr><td>PDF</td><td>✔</td><td>✔</td></tr>
+  <tr><td>Audio (MP3, WAV, OGG, M4A…)</td><td>— (no recibe audio directamente)</td><td>✔</td></tr>
+  <tr><td>Video</td><td>—</td><td>✔</td></tr>
+</table>
+<p>Por eso en esta semana usamos los dos: <strong>Gemini</strong> para «escuchar» y <strong>Claude</strong> para analizar imágenes y redactar. En la guía 5 los encadenamos.</p>
+
+<h4>Ideas de uso en el aula y la institución</h4>
+<ul>
+  <li><strong>Revisión de trabajos a mano:</strong> foto de un ejercicio resuelto → retroalimentación escrita.</li>
+  <li><strong>Actas automáticas:</strong> grabación de una reunión → transcripción → resumen con compromisos.</li>
+  <li><strong>Inventario y laboratorios:</strong> foto de un equipo o una placa → identificación y ficha técnica.</li>
+  <li><strong>Accesibilidad:</strong> descripción de imágenes para estudiantes con baja visión; transcripción de clases.</li>
+  <li><strong>Lectura de documentos:</strong> foto de una factura o formulario → datos estructurados para NocoDB.</li>
+</ul>
+
+<h4>¿Por qué la API y no el chat?</h4>
+<p>El chat es perfecto para una consulta puntual. La <strong>API</strong> (interfaz de programación) permite que <em>nuestro propio programa</em> haga la consulta: procesar 200 fotos sin copiar y pegar, integrar la respuesta en una base de datos o construir una aplicación para otras personas. Es exactamente lo que hizo n8n por nosotros en las semanas 2 y 3; ahora lo hacemos con unas pocas líneas de código.</p>
+
+<h4>Ruta de la semana</h4>
+<ol class="steps">
+  <li><strong>Prepara el entorno</strong>: Google Colab y tus claves de Claude y Gemini.</li>
+  <li><strong>Claude + imágenes</strong>: describe y extrae datos de una foto.</li>
+  <li><strong>Gemini + audio e imágenes</strong>: transcribe y resume una nota de voz.</li>
+  <li><strong>Encadena</strong> ambos modelos en un mini flujo.</li>
+  <li><strong>Gradio</strong>: convierte todo en una app web con botones, en minutos.</li>
+</ol>
+
+<div class="callout">
+  <span class="callout-title">No necesitas experiencia previa en Python</span>
+  Todo el código está listo para copiar con el botón <em>Copiar</em> de cada bloque. Lo importante es entender qué hace cada parte; las guías lo explican línea por línea.
+</div>

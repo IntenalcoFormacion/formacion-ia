@@ -1,0 +1,85 @@
+<h3>Prepara tu entorno y tus claves</h3>
+<p class="lead">Trabajaremos en Google Colab: un cuaderno de Python que corre en la nube, gratis, sin instalar nada en tu computador. Solo necesitas una cuenta de Google.</p>
+
+<h4>1. Abre un cuaderno nuevo en Colab</h4>
+<ol class="steps">
+  <li>Entra a <a href="https://colab.research.google.com/" target="_blank">colab.research.google.com</a> e inicia sesión con tu cuenta de Google.</li>
+  <li>Haz clic en <strong>Nuevo cuaderno</strong>. Verás una celda vacía: ahí se escribe el código y se ejecuta con el botón ▶ (o <code>Shift + Enter</code>).</li>
+  <li>Cambia el nombre del cuaderno (arriba a la izquierda) a algo como <code>Semana4_Multimodal.ipynb</code>. Se guarda en tu Google Drive.</li>
+</ol>
+
+<h4>2. Instala las librerías</h4>
+<p>En la primera celda pega y ejecuta. El signo <code>!</code> indica que es un comando del sistema, no Python:</p>
+<pre><code>!pip install -q anthropic google-genai gradio</code></pre>
+<ul>
+  <li><code>anthropic</code> — librería oficial para hablar con Claude.</li>
+  <li><code>google-genai</code> — librería oficial para hablar con Gemini.</li>
+  <li><code>gradio</code> — para construir la interfaz web (guías 6 y 7).</li>
+</ul>
+
+<h4>3. Obtén tu clave de Gemini</h4>
+<p>Ya la creaste en la semana 2 (video «Obtén tu clave de Gemini»). Si no la tienes a mano:</p>
+<ol class="steps">
+  <li>Entra a <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a>.</li>
+  <li>Clic en <strong>Create API key</strong>, elige o crea un proyecto y copia la clave.</li>
+</ol>
+
+<h4>4. Obtén tu clave de Claude</h4>
+<ol class="steps">
+  <li>Entra a <a href="https://platform.claude.com/" target="_blank">platform.claude.com</a> e inicia sesión (es una cuenta distinta a la del chat claude.ai).</li>
+  <li>En el menú, ve a <strong>API Keys</strong> → <strong>Create Key</strong>. Ponle un nombre (ej: <code>colab-intenalco</code>) y cópiala: empieza por <code>sk-ant-</code> y solo se muestra una vez.</li>
+  <li>La API de Claude es de pago por uso: revisa en <strong>Billing</strong> que la cuenta tenga créditos. El instructor indicará en la sesión cómo se manejan los créditos del curso.</li>
+</ol>
+
+<h4>5. Guarda las claves como «Secretos» de Colab</h4>
+<p>Nunca pegues una clave directamente en el código: si compartes el cuaderno, la compartes también. Colab tiene un cofre para eso:</p>
+<ol class="steps">
+  <li>En la barra lateral izquierda de Colab haz clic en el ícono de la <strong>llave 🔑 (Secretos)</strong>.</li>
+  <li><strong>+ Agregar nuevo secreto</strong> → Nombre: <code>ANTHROPIC_API_KEY</code>, Valor: tu clave de Claude.</li>
+  <li>Otro secreto → Nombre: <code>GEMINI_API_KEY</code>, Valor: tu clave de Gemini.</li>
+  <li>Activa el interruptor <strong>Acceso del cuaderno</strong> en ambos.</li>
+</ol>
+
+<p>Ahora, en una celda nueva, carga los secretos y crea los dos «clientes» (los objetos que hablan con cada API):</p>
+<pre><code><span class="k">import</span> os
+<span class="k">from</span> google.colab <span class="k">import</span> userdata
+
+os.environ[<span class="s">"ANTHROPIC_API_KEY"</span>] = userdata.get(<span class="s">"ANTHROPIC_API_KEY"</span>)
+os.environ[<span class="s">"GEMINI_API_KEY"</span>]    = userdata.get(<span class="s">"GEMINI_API_KEY"</span>)
+
+<span class="k">import</span> anthropic
+<span class="k">from</span> google <span class="k">import</span> genai
+
+claude = anthropic.Anthropic()   <span class="c"># lee ANTHROPIC_API_KEY automáticamente</span>
+gemini = genai.Client()          <span class="c"># lee GEMINI_API_KEY automáticamente</span>
+print(<span class="s">"Clientes listos ✔"</span>)</code></pre>
+
+<h4>6. Prueba rápida: un «hola» a cada modelo</h4>
+<pre><code>MODELO_CLAUDE = <span class="s">"claude-opus-5-5"</span>
+MODELO_GEMINI = <span class="s">"gemini-flash-latest"</span>   <span class="c"># ver nota abajo</span>
+
+r = claude.messages.create(
+    model=MODELO_CLAUDE,
+    max_tokens=300,
+    messages=[{<span class="s">"role"</span>: <span class="s">"user"</span>, <span class="s">"content"</span>: <span class="s">"Saluda a los docentes de INTENALCO en una frase."</span>}],
+)
+print(<span class="s">"Claude:"</span>, <span class="s">""</span>.join(b.text <span class="k">for</span> b <span class="k">in</span> r.content <span class="k">if</span> b.type == <span class="s">"text"</span>))
+
+g = gemini.models.generate_content(
+    model=MODELO_GEMINI,
+    contents=<span class="s">"Saluda a los docentes de INTENALCO en una frase."</span>,
+)
+print(<span class="s">"Gemini:"</span>, g.text)</code></pre>
+
+<div class="callout warn">
+  <span class="callout-title">Los nombres de modelo cambian con frecuencia</span>
+  Si Gemini responde con un error <code>404 model not found</code>, revisa los modelos disponibles para tu clave y copia uno que contenga «flash»:
+  <pre><code><span class="k">for</span> m <span class="k">in</span> gemini.models.list():
+    print(m.name)</code></pre>
+  Lo mismo aplica a Claude: la lista vigente está en la documentación de Anthropic (sección <em>Models</em>).
+</div>
+
+<div class="callout">
+  <span class="callout-title">¿Y si prefiero trabajar en mi computador?</span>
+  Instala Python 3.10+ y ejecuta <code>pip install anthropic google-genai gradio</code> en la terminal. En lugar de <code>userdata.get</code>, define las variables de entorno <code>ANTHROPIC_API_KEY</code> y <code>GEMINI_API_KEY</code> en tu sistema; el resto del código es idéntico.
+</div>

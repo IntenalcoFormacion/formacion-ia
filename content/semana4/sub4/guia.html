@@ -1,0 +1,87 @@
+<h3>Gemini: procesa audio e imágenes</h3>
+<p class="lead">Gemini puede «escuchar». Le enviaremos una nota de voz o la grabación de una clase y le pediremos una transcripción, un resumen o las tareas mencionadas. Al final, verás que con Gemini las imágenes se envían de la misma forma.</p>
+
+<h4>Paso 1 — Consigue un audio de prueba</h4>
+<p>Graba con tu celular una nota de voz de 30 segundos a 2 minutos (por ejemplo, simula los acuerdos de una reunión de área) y súbela a Colab:</p>
+<pre><code><span class="k">from</span> google.colab <span class="k">import</span> files
+subidos = files.upload()
+ruta_audio = list(subidos.keys())[0]
+print(<span class="s">"Audio cargado:"</span>, ruta_audio)</code></pre>
+<p>Formatos admitidos: MP3, WAV, M4A, OGG, AAC, FLAC, WebM, entre otros. Las notas de voz de WhatsApp (<code>.opus</code>/<code>.ogg</code>) también funcionan.</p>
+
+<h4>Paso 2 — Dos maneras de enviar el audio</h4>
+<table>
+  <tr><th>Método</th><th>Cuándo usarlo</th></tr>
+  <tr><td><strong>En línea</strong> (<code>Part.from_bytes</code>)</td><td>Audios cortos: la petición completa debe pesar menos de 20&nbsp;MB.</td></tr>
+  <tr><td><strong>Subir archivo</strong> (<code>files.upload</code>)</td><td>Audios largos (clases, reuniones de una hora). Gemini lo guarda temporalmente y lo referencia.</td></tr>
+</table>
+
+<h4>Paso 3 — Transcribir y resumir (audio corto, en línea)</h4>
+<pre><code><span class="k">from</span> google.genai <span class="k">import</span> types
+<span class="k">import</span> mimetypes
+
+<span class="k">def</span> preguntar_a_gemini_sobre_audio(ruta, instruccion):
+    <span class="k">with</span> open(ruta, <span class="s">"rb"</span>) <span class="k">as</span> f:
+        audio = f.read()
+    tipo = mimetypes.guess_type(ruta)[0] <span class="k">or</span> <span class="s">"audio/mpeg"</span>
+    respuesta = gemini.models.generate_content(
+        model=MODELO_GEMINI,
+        contents=[
+            instruccion,
+            types.Part.from_bytes(data=audio, mime_type=tipo),
+        ],
+    )
+    <span class="k">return</span> respuesta.text
+
+print(preguntar_a_gemini_sobre_audio(
+    ruta_audio,
+    <span class="s">"Transcribe este audio en español. Luego escribe un resumen de 3 líneas."</span>
+))</code></pre>
+
+<h4>Paso 4 — Audios largos: súbelos primero</h4>
+<pre><code>archivo = gemini.files.upload(file=ruta_audio)
+
+respuesta = gemini.models.generate_content(
+    model=MODELO_GEMINI,
+    contents=[
+        <span class="s">"Esta es la grabación de una reunión. Genera un acta con: asistentes "</span>
+        <span class="s">"mencionados, temas tratados, decisiones y tareas (responsable y fecha)."</span>,
+        archivo,
+    ],
+)
+print(respuesta.text)</code></pre>
+
+<h4>Instrucciones útiles para audio</h4>
+<ul>
+  <li><code>"Transcribe con marcas de tiempo [mm:ss] y separa por hablante."</code></li>
+  <li><code>"¿En qué minuto se habla de la evaluación final?"</code></li>
+  <li><code>"Traduce al inglés la transcripción."</code></li>
+  <li><code>"Evalúa la pronunciación del estudiante en este audio en inglés y da 3 recomendaciones."</code></li>
+  <li><code>"Lista las preguntas que hicieron los estudiantes durante la clase."</code></li>
+</ul>
+
+<h4>Paso 5 — Imágenes con Gemini</h4>
+<p>¡Es idéntico! Solo cambia el tipo de archivo. Con esto puedes comparar las respuestas de Gemini y Claude sobre la misma foto:</p>
+<pre><code><span class="k">def</span> preguntar_a_gemini_sobre_imagen(ruta, pregunta):
+    <span class="k">with</span> open(ruta, <span class="s">"rb"</span>) <span class="k">as</span> f:
+        imagen = f.read()
+    tipo = mimetypes.guess_type(ruta)[0] <span class="k">or</span> <span class="s">"image/jpeg"</span>
+    respuesta = gemini.models.generate_content(
+        model=MODELO_GEMINI,
+        contents=[types.Part.from_bytes(data=imagen, mime_type=tipo), pregunta],
+    )
+    <span class="k">return</span> respuesta.text
+
+pregunta = <span class="s">"Describe esta imagen en español en 3 viñetas."</span>
+print(<span class="s">"GEMINI:\n"</span>, preguntar_a_gemini_sobre_imagen(ruta_imagen, pregunta))
+print(<span class="s">"\nCLAUDE:\n"</span>, preguntar_a_claude_sobre_imagen(ruta_imagen, pregunta))</code></pre>
+
+<div class="callout">
+  <span class="callout-title">Actividad: compara los dos modelos</span>
+  Con la misma foto y la misma instrucción, ¿cuál fue más preciso?, ¿cuál más detallado?, ¿alguno «inventó» algo que no está en la imagen? Anota tus observaciones: no hay un modelo mejor para todo, y elegir bien es parte del trabajo.
+</div>
+
+<div class="callout warn">
+  <span class="callout-title">Consentimiento</span>
+  Antes de grabar una clase o reunión para procesarla con IA, informa a los participantes y obtén su autorización.
+</div>

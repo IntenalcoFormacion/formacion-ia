@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 420" font-family="Segoe UI, system-ui, sans-serif">
+  <rect width="860" height="420" rx="16" fill="#2d3746"/>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#9bb0c8"/></marker>
+  </defs>
+  <text x="40" y="42" fill="#fff" font-size="18" font-weight="700">Anatomía de una petición a la API de Claude</text>
+  <!-- request -->
+  <rect x="40" y="64" width="470" height="320" rx="14" fill="#1b2230" stroke="#3d4d63"/>
+  <text x="62" y="94" fill="#e5b567" font-family="Consolas, monospace" font-size="15">client.messages.create(</text>
+  <text x="84" y="122" fill="#dfe7f1" font-family="Consolas, monospace" font-size="14">model = "claude-opus-5-5",</text>
+  <text x="84" y="146" fill="#dfe7f1" font-family="Consolas, monospace" font-size="14">max_tokens = 1024,</text>
+  <text x="84" y="170" fill="#dfe7f1" font-family="Consolas, monospace" font-size="14">messages = [ { "role": "user",</text>
+  <text x="110" y="194" fill="#dfe7f1" font-family="Consolas, monospace" font-size="14">"content": [</text>
+  <rect x="120" y="206" width="370" height="64" rx="10" fill="#1ab6c6" fill-opacity=".15" stroke="#1ab6c6" stroke-width="2"/>
+  <text x="136" y="232" fill="#1ab6c6" font-family="Consolas, monospace" font-size="14">{ "type": "image",</text>
+  <text x="150" y="254" fill="#1ab6c6" font-family="Consolas, monospace" font-size="14">"source": { base64 · media_type } }</text>
+  <rect x="120" y="282" width="370" height="48" rx="10" fill="#c9a84c" fill-opacity=".15" stroke="#c9a84c" stroke-width="2"/>
+  <text x="136" y="312" fill="#c9a84c" font-family="Consolas, monospace" font-size="14">{ "type": "text", "text": "¿Qué ves?" }</text>
+  <text x="110" y="356" fill="#dfe7f1" font-family="Consolas, monospace" font-size="14">] } ] )</text>
+  <!-- explanations -->
+  <path d="M496,238 L560,238" stroke="#9bb0c8" stroke-width="2" marker-end="url(#a)"/>
+  <text x="572" y="226" fill="#1ab6c6" font-size="15" font-weight="700">Bloque de imagen</text>
+  <text x="572" y="248" fill="#dfe7f1" font-size="13">La foto viaja como texto base64</text>
+  <text x="572" y="266" fill="#dfe7f1" font-size="13">(o como URL pública).</text>
+  <path d="M496,306 L560,306" stroke="#9bb0c8" stroke-width="2" marker-end="url(#a)"/>
+  <text x="572" y="300" fill="#c9a84c" font-size="15" font-weight="700">Bloque de texto</text>
+  <text x="572" y="320" fill="#dfe7f1" font-size="13">La instrucción va después de la imagen.</text>
+  <text x="572" y="104" fill="#fff" font-size="15" font-weight="700">Respuesta</text>
+  <text x="572" y="128" fill="#dfe7f1" font-size="13">response.content = lista de bloques.</text>
+  <text x="572" y="148" fill="#dfe7f1" font-size="13">Nos quedamos con los de tipo "text":</text>
+  <text x="572" y="172" fill="#a8d88a" font-family="Consolas, monospace" font-size="12.5">b.text for b in response.content</text>
+  <text x="590" y="190" fill="#a8d88a" font-family="Consolas, monospace" font-size="12.5">if b.type == "text"</text>
+</svg>

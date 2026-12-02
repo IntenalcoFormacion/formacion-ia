@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 320" font-family="Segoe UI, system-ui, sans-serif">
+  <rect width="900" height="320" rx="16" fill="#2d3746"/>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#9bb0c8"/></marker>
+  </defs>
+  <text x="40" y="42" fill="#fff" font-size="18" font-weight="700">Cómo piensa Gradio: entradas → función → salidas</text>
+  <text x="40" y="84" fill="#9bb0c8" font-size="13" font-weight="700" letter-spacing="1.5">INPUTS (componentes)</text>
+  <g font-family="Consolas, monospace" font-size="14">
+    <rect x="40" y="98" width="220" height="44" rx="10" fill="#323d50" stroke="#1ab6c6"/><text x="56" y="126" fill="#1ab6c6">gr.Image()</text>
+    <rect x="40" y="152" width="220" height="44" rx="10" fill="#323d50" stroke="#1ab6c6"/><text x="56" y="180" fill="#1ab6c6">gr.Audio()</text>
+    <rect x="40" y="206" width="220" height="44" rx="10" fill="#323d50" stroke="#1ab6c6"/><text x="56" y="234" fill="#1ab6c6">gr.Textbox()</text>
+  </g>
+  <g stroke="#9bb0c8" stroke-width="2" fill="none" marker-end="url(#a)">
+    <path d="M260,120 C300,120 300,170 336,172"/><path d="M260,174 L336,174"/><path d="M260,228 C300,228 300,178 336,176"/>
+  </g>
+  <rect x="340" y="108" width="220" height="132" rx="14" fill="#1b2230" stroke="#c9a84c" stroke-width="2"/>
+  <text x="450" y="98" text-anchor="middle" fill="#9bb0c8" font-size="13" font-weight="700" letter-spacing="1.5">TU FUNCIÓN PYTHON</text>
+  <text x="358" y="146" fill="#e5b567" font-family="Consolas, monospace" font-size="14">def analizar(img,</text>
+  <text x="410" y="166" fill="#e5b567" font-family="Consolas, monospace" font-size="14">audio, txt):</text>
+  <text x="372" y="192" fill="#dfe7f1" font-family="Consolas, monospace" font-size="13">... llama a la IA</text>
+  <text x="372" y="216" fill="#dfe7f1" font-family="Consolas, monospace" font-size="13">return resultado</text>
+  <path d="M560,174 L636,174" stroke="#9bb0c8" stroke-width="2" marker-end="url(#a)"/>
+  <text x="640" y="84" fill="#9bb0c8" font-size="13" font-weight="700" letter-spacing="1.5">OUTPUTS</text>
+  <rect x="640" y="140" width="220" height="68" rx="10" fill="#323d50" stroke="#c9a84c"/>
+  <text x="656" y="170" fill="#c9a84c" font-family="Consolas, monospace" font-size="14">gr.Markdown()</text>
+  <text x="656" y="192" fill="#9bb0c8" font-size="12">muestra el resultado</text>
+  <text x="450" y="290" text-anchor="middle" fill="#9bb0c8" font-size="13">Gradio dibuja los componentes en el navegador, llama a tu función con lo que el usuario cargó y pinta lo que devuelve.</text>
+</svg>

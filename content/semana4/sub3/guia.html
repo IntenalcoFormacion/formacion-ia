@@ -1,0 +1,84 @@
+<h3>Claude: analiza imágenes</h3>
+<p class="lead">Enviaremos una fotografía a Claude junto con una instrucción, y obtendremos una descripción, una lista de datos o una retroalimentación. Es el mismo principio para fotos de tableros, ejercicios a mano, facturas o equipos de laboratorio.</p>
+
+<h4>Cómo viaja una imagen por la API</h4>
+<p>Una petición a Claude es una lista de <strong>mensajes</strong>. Cada mensaje tiene un <strong>contenido</strong> que puede ser una lista de <em>bloques</em>: un bloque de imagen y un bloque de texto. La imagen se envía codificada en <strong>base64</strong> (una forma de escribir un archivo binario como texto).</p>
+<figure>
+  <img class="dark" src="../img/anatomia-mensaje.svg" alt="Estructura de una petición con un bloque de imagen y uno de texto" />
+  <figcaption>Figura 2. Un mensaje con dos bloques: la imagen primero, la instrucción después.</figcaption>
+</figure>
+
+<h4>Paso 1 — Sube una foto a Colab</h4>
+<pre><code><span class="k">from</span> google.colab <span class="k">import</span> files
+subidos = files.upload()          <span class="c"># aparece un botón «Elegir archivos»</span>
+ruta_imagen = list(subidos.keys())[0]
+print(<span class="s">"Imagen cargada:"</span>, ruta_imagen)</code></pre>
+<p>Usa una foto tomada con tu celular: un tablero, una página de un cuaderno, un equipo del taller. Formatos válidos: JPG, PNG, GIF y WebP (máx. 5&nbsp;MB por imagen).</p>
+
+<h4>Paso 2 — Una función reutilizable</h4>
+<p>Escribimos una función que recibe la ruta de la imagen y la pregunta, y devuelve el texto de Claude. La usaremos también en la app de Gradio.</p>
+<pre><code><span class="k">import</span> base64, mimetypes
+
+<span class="k">def</span> preguntar_a_claude_sobre_imagen(ruta, pregunta):
+    <span class="c"># 1. Leer la imagen y convertirla a base64</span>
+    <span class="k">with</span> open(ruta, <span class="s">"rb"</span>) <span class="k">as</span> f:
+        datos = base64.standard_b64encode(f.read()).decode(<span class="s">"utf-8"</span>)
+    tipo = mimetypes.guess_type(ruta)[0] <span class="k">or</span> <span class="s">"image/jpeg"</span>
+
+    <span class="c"># 2. Enviar imagen + pregunta</span>
+    respuesta = claude.messages.create(
+        model=MODELO_CLAUDE,
+        max_tokens=2000,
+        messages=[{
+            <span class="s">"role"</span>: <span class="s">"user"</span>,
+            <span class="s">"content"</span>: [
+                {<span class="s">"type"</span>: <span class="s">"image"</span>,
+                 <span class="s">"source"</span>: {<span class="s">"type"</span>: <span class="s">"base64"</span>, <span class="s">"media_type"</span>: tipo, <span class="s">"data"</span>: datos}},
+                {<span class="s">"type"</span>: <span class="s">"text"</span>, <span class="s">"text"</span>: pregunta},
+            ],
+        }],
+    )
+
+    <span class="c"># 3. Quedarnos solo con los bloques de texto de la respuesta</span>
+    <span class="k">if</span> respuesta.stop_reason == <span class="s">"refusal"</span>:
+        <span class="k">return</span> <span class="s">"El modelo no pudo responder a esta solicitud."</span>
+    <span class="k">return</span> <span class="s">""</span>.join(b.text <span class="k">for</span> b <span class="k">in</span> respuesta.content <span class="k">if</span> b.type == <span class="s">"text"</span>)</code></pre>
+
+<div class="callout">
+  <span class="callout-title">¿Por qué filtrar por <code>b.type == "text"</code>?</span>
+  Los modelos recientes pueden «pensar» antes de responder y devuelven ese razonamiento como un bloque aparte. Si tomamos a ciegas <code>respuesta.content[0]</code> podríamos recibir el bloque equivocado. Filtrar por tipo es la forma segura.
+</div>
+
+<h4>Paso 3 — Pruébala</h4>
+<pre><code>print(preguntar_a_claude_sobre_imagen(
+    ruta_imagen,
+    <span class="s">"Describe esta imagen en español en 3 viñetas. Luego sugiere un uso didáctico."</span>
+))</code></pre>
+
+<h4>Paso 4 — Extrae datos estructurados</h4>
+<p>Lo más útil no es una descripción, sino <strong>datos listos para guardar</strong> (por ejemplo en NocoDB). Pide la respuesta en JSON y conviértela en un diccionario de Python:</p>
+<pre><code><span class="k">import</span> json
+
+instruccion = <span class="s">"""Analiza la foto de este equipo o elemento de laboratorio.
+Responde SOLO con un JSON con estas claves:
+{"nombre": str, "categoria": str, "estado_visible": "bueno"|"regular"|"malo",
+ "riesgos_de_seguridad": [str], "observaciones": str}"""</span>
+
+texto = preguntar_a_claude_sobre_imagen(ruta_imagen, instruccion)
+texto = texto.strip().removeprefix(<span class="s">"```json"</span>).removesuffix(<span class="s">"```"</span>)
+ficha = json.loads(texto)
+print(ficha[<span class="s">"nombre"</span>], <span class="s">"→"</span>, ficha[<span class="s">"estado_visible"</span>])</code></pre>
+
+<h4>Buenas prácticas para instrucciones con imágenes</h4>
+<ul>
+  <li><strong>Imagen primero, pregunta después</strong>: suele dar mejores resultados.</li>
+  <li><strong>Sé específico</strong>: «lista los valores de la tabla de la esquina superior» funciona mejor que «¿qué ves?».</li>
+  <li><strong>Da contexto</strong>: «Eres docente de electrónica; esta es la práctica 3 de un estudiante de segundo semestre…».</li>
+  <li><strong>Varias imágenes</strong>: puedes poner varios bloques <code>image</code> en el mismo mensaje y pedir que las compare (antes/después, dos soluciones distintas).</li>
+  <li><strong>Calidad</strong>: fotos nítidas y bien iluminadas; texto manuscrito legible.</li>
+</ul>
+
+<div class="callout warn">
+  <span class="callout-title">Datos personales</span>
+  No envíes fotos con documentos de identidad, rostros de estudiantes menores de edad ni información sensible sin autorización. Lo que envías a la API sale de tu computador hacia los servidores del proveedor.
+</div>

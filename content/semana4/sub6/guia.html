@@ -1,0 +1,66 @@
+<h3>Gradio: tu primera interfaz</h3>
+<p class="lead">Un programa en Colab solo lo puede usar quien sabe abrir Colab. Con <strong>Gradio</strong> convertimos cualquier función de Python en una página web con botones, cajas de texto, cargadores de imágenes y micrófono, en menos de 10 líneas. Es la forma más rápida de <em>prototipar</em> una aplicación de IA y mostrársela a colegas o estudiantes.</p>
+
+<h4>La idea central</h4>
+<p>Gradio solo necesita tres cosas: <strong>una función</strong>, <strong>sus entradas</strong> y <strong>sus salidas</strong>. Cada entrada y salida es un <em>componente</em> visual.</p>
+<figure>
+  <img class="dark" src="../img/gradio-flujo.svg" alt="Componentes de entrada → función Python → componentes de salida" />
+  <figcaption>Figura 4. Gradio conecta componentes visuales con los parámetros y el retorno de tu función.</figcaption>
+</figure>
+
+<h4>Paso 1 — Una app sin IA (para entender el mecanismo)</h4>
+<pre><code><span class="k">import</span> gradio <span class="k">as</span> gr
+
+<span class="k">def</span> saludar(nombre, curso):
+    <span class="k">return</span> <span class="s">f"¡Hola, {nombre}! Bienvenido al curso de {curso} en INTENALCO."</span>
+
+demo = gr.Interface(
+    fn=saludar,                                         <span class="c"># la función</span>
+    inputs=[gr.Textbox(label=<span class="s">"Tu nombre"</span>),               <span class="c"># 1er parámetro</span>
+            gr.Dropdown([<span class="s">"Electrónica"</span>, <span class="s">"Sistemas"</span>, <span class="s">"Contabilidad"</span>],
+                        label=<span class="s">"Curso"</span>)],                   <span class="c"># 2º parámetro</span>
+    outputs=gr.Textbox(label=<span class="s">"Mensaje"</span>),                  <span class="c"># lo que retorna</span>
+    title=<span class="s">"Mi primera app con Gradio"</span>,
+    flagging_mode=<span class="s">"never"</span>,
+)
+demo.launch()</code></pre>
+<p>Al ejecutar la celda, la app aparece <strong>dentro del cuaderno</strong> y además Colab muestra un enlace público <code>https://xxxx.gradio.live</code> que puedes abrir en otra pestaña o enviar a alguien (dura 72 horas mientras el cuaderno siga activo).</p>
+<figure>
+  <img src="../img/gradio-app1.png" alt="Captura de la app de saludo en Gradio con el resultado" />
+  <figcaption>Figura 5. Captura real de la app: escribe un nombre, elige un curso y presiona <em>Submit</em>.</figcaption>
+</figure>
+
+<h4>Paso 2 — Conecta la IA: tu función de Claude con interfaz</h4>
+<p>Como ya tenemos <code>preguntar_a_claude_sobre_imagen(ruta, pregunta)</code> de la guía 3, la interfaz es casi inmediata:</p>
+<pre><code>demo = gr.Interface(
+    fn=preguntar_a_claude_sobre_imagen,
+    inputs=[gr.Image(type=<span class="s">"filepath"</span>, label=<span class="s">"Foto"</span>),
+            gr.Textbox(label=<span class="s">"Pregunta"</span>, value=<span class="s">"Describe esta imagen en 3 viñetas."</span>)],
+    outputs=gr.Markdown(),
+    title=<span class="s">"Pregúntale a Claude sobre una foto"</span>,
+    flagging_mode=<span class="s">"never"</span>,
+)
+demo.launch()</code></pre>
+<div class="callout">
+  <span class="callout-title">El detalle clave: <code>type="filepath"</code></span>
+  Por defecto <code>gr.Image</code> entrega la imagen como una matriz de píxeles. Con <code>type="filepath"</code> entrega la <strong>ruta del archivo</strong>, que es justo lo que espera nuestra función. Lo mismo aplica a <code>gr.Audio(type="filepath")</code>.
+</div>
+
+<h4>Componentes más usados</h4>
+<table>
+  <tr><th>Componente</th><th>Para qué sirve</th></tr>
+  <tr><td><code>gr.Textbox</code></td><td>Texto de una o varias líneas (<code>lines=5</code>).</td></tr>
+  <tr><td><code>gr.Image</code></td><td>Subir una foto, tomarla con la cámara o pegarla.</td></tr>
+  <tr><td><code>gr.Audio</code></td><td>Grabar con el micrófono o subir un archivo de audio.</td></tr>
+  <tr><td><code>gr.File</code></td><td>Cualquier archivo (PDF, Excel…).</td></tr>
+  <tr><td><code>gr.Dropdown</code> / <code>gr.Radio</code></td><td>Elegir una opción de una lista.</td></tr>
+  <tr><td><code>gr.Slider</code></td><td>Un número dentro de un rango.</td></tr>
+  <tr><td><code>gr.Markdown</code></td><td>Mostrar texto con formato (títulos, negritas, viñetas).</td></tr>
+</table>
+
+<h4>Consejos</h4>
+<ul>
+  <li>Para detener una app y volver a lanzarla, ejecuta <code>demo.close()</code> o reinicia la celda.</li>
+  <li>Agrega <code>examples=[[...], [...]]</code> a <code>gr.Interface</code> para mostrar ejemplos precargados que el usuario prueba con un clic.</li>
+  <li>Si una función tarda, Gradio muestra automáticamente un indicador de progreso.</li>
+</ul>
