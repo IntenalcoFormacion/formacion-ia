@@ -146,6 +146,20 @@
       transition: opacity .2s; white-space: nowrap;
     }
     .week-link-btn:hover { opacity: .8; }
+    .tip-pop {
+      position: fixed; z-index: 1000; max-width: 300px;
+      background: #1b2230; color: #dfe7f1; border: 1px solid var(--teal);
+      border-radius: 10px; padding: 10px 14px; font-size: .82rem; line-height: 1.5;
+      box-shadow: 0 8px 24px rgba(0,0,0,.45); pointer-events: none;
+      opacity: 0; transform: translateY(-4px); transition: opacity .15s, transform .15s;
+    }
+    .tip-pop.show { opacity: 1; transform: none; }
+    .tip-pop::before {
+      content: ''; position: absolute; top: -6px; left: var(--arrow-x, 50%);
+      width: 10px; height: 10px; margin-left: -5px; background: #1b2230;
+      border-left: 1px solid var(--teal); border-top: 1px solid var(--teal); transform: rotate(45deg);
+    }
+    .tip-pop.above::before { top: auto; bottom: -6px; transform: rotate(225deg); }
     .week-body { display: none; border-top: 1px solid var(--border); }
     .week.open .week-body    { display: block; }
     .week-desc { padding: 16px 24px 18px; color: var(--muted); font-size: .9rem; line-height: 1.6; }
@@ -426,8 +440,8 @@
         <p>Automatizaciones con criterio propio</p>
       </div>
       <div class="week-links" onclick="event.stopPropagation()">
-        <a href="https://flow.intenalco.cloud/" target="_blank" class="week-link-btn">Ir a n8n</a>
-        <a href="https://app.nocodb.com/signin/" target="_blank" class="week-link-btn">Ir a NocoDB</a>
+        <a href="https://flow.intenalco.cloud/" target="_blank" class="week-link-btn" data-tip="Abre el servidor de n8n del curso, donde construyes y ejecutas los flujos de automatización de esta sesión. Inicia sesión con el usuario y la clave que te entregó el instructor.">Ir a n8n</a>
+        <a href="https://app.nocodb.com/signin/" target="_blank" class="week-link-btn" data-tip="Abre NocoDB, la base de datos sin código del curso. Aquí está la tabla con los datos que lee y actualiza el flujo, y donde obtienes tu token de API.">Ir a NocoDB</a>
       </div>
       <span class="week-chevron">▼</span>
     </div>
@@ -469,9 +483,9 @@
         <p>Enviar imágenes y audio a la IA desde Python</p>
       </div>
       <div class="week-links" onclick="event.stopPropagation()">
-        <a href="https://colab.research.google.com/" target="_blank" class="week-link-btn">Ir a Colab</a>
-        <a href="https://aistudio.google.com/apikey" target="_blank" class="week-link-btn">Clave Gemini</a>
-        <a href="https://platform.claude.com/" target="_blank" class="week-link-btn">Clave Claude</a>
+        <a href="https://colab.research.google.com/" target="_blank" class="week-link-btn" data-tip="Abre Google Colab: cuadernos de Python gratuitos en la nube, sin instalar nada. Inicia sesión con tu cuenta de Google y crea un «Nuevo cuaderno» para seguir las guías.">Ir a Colab</a>
+        <a href="https://aistudio.google.com/apikey" target="_blank" class="week-link-btn" data-tip="Abre Google AI Studio para crear o copiar tu clave de API de Gemini. Guárdala en los Secretos (🔑) de Colab como GEMINI_API_KEY; nunca la pegues en el código.">Clave Gemini</a>
+        <a href="https://platform.claude.com/" target="_blank" class="week-link-btn" data-tip="Abre la consola de Anthropic (cuenta distinta a claude.ai). En «API Keys» crea tu clave de Claude y guárdala en los Secretos de Colab como ANTHROPIC_API_KEY. El uso de la API tiene costo.">Clave Claude</a>
       </div>
       <span class="week-chevron">▼</span>
     </div>
@@ -498,8 +512,8 @@
         <p>Encadenar modelos, obtener datos estructurados y procesar en lote</p>
       </div>
       <div class="week-links" onclick="event.stopPropagation()">
-        <a href="https://colab.research.google.com/" target="_blank" class="week-link-btn">Ir a Colab</a>
-        <a href="https://app.nocodb.com/signin/" target="_blank" class="week-link-btn">Ir a NocoDB</a>
+        <a href="https://colab.research.google.com/" target="_blank" class="week-link-btn" data-tip="Abre Google Colab: cuadernos de Python gratuitos en la nube, sin instalar nada. Inicia sesión con tu cuenta de Google y crea un «Nuevo cuaderno» para seguir las guías.">Ir a Colab</a>
+        <a href="https://app.nocodb.com/signin/" target="_blank" class="week-link-btn" data-tip="Abre NocoDB, la base de datos sin código del curso. Aquí está la tabla con los datos que lee y actualiza el flujo, y donde obtienes tu token de API.">Ir a NocoDB</a>
       </div>
       <span class="week-chevron">▼</span>
     </div>
@@ -526,8 +540,8 @@
         <p>Interfaces web para tus flujos de IA, listas para compartir</p>
       </div>
       <div class="week-links" onclick="event.stopPropagation()">
-        <a href="https://colab.research.google.com/" target="_blank" class="week-link-btn">Ir a Colab</a>
-        <a href="https://huggingface.co/spaces" target="_blank" class="week-link-btn">Hugging Face</a>
+        <a href="https://colab.research.google.com/" target="_blank" class="week-link-btn" data-tip="Abre Google Colab: cuadernos de Python gratuitos en la nube, sin instalar nada. Inicia sesión con tu cuenta de Google y crea un «Nuevo cuaderno» para seguir las guías.">Ir a Colab</a>
+        <a href="https://huggingface.co/spaces" target="_blank" class="week-link-btn" data-tip="Abre Hugging Face Spaces, donde publicas gratis tu app de Gradio con un enlace permanente. Necesitas crear una cuenta; la guía 3 de esta sesión explica el paso a paso.">Hugging Face</a>
       </div>
       <span class="week-chevron">▼</span>
     </div>
@@ -712,6 +726,31 @@
     });
   }, { rootMargin: '-40% 0px -55% 0px' });
   document.querySelectorAll('.week').forEach(s => observer.observe(s));
+
+  // Popups explicativos sobre los botones verdes (data-tip)
+  const tipPop = document.createElement('div');
+  tipPop.className = 'tip-pop'; tipPop.setAttribute('role', 'tooltip'); tipPop.id = 'tip-pop';
+  document.body.appendChild(tipPop);
+  function showTip(btn) {
+    tipPop.textContent = btn.dataset.tip;
+    tipPop.classList.add('show');
+    const b = btn.getBoundingClientRect(), t = tipPop.getBoundingClientRect();
+    let left = Math.min(Math.max(8, b.left + b.width / 2 - t.width / 2), window.innerWidth - t.width - 8);
+    const below = b.bottom + 10 + t.height < window.innerHeight;
+    tipPop.classList.toggle('above', !below);
+    tipPop.style.left = left + 'px';
+    tipPop.style.top = (below ? b.bottom + 10 : b.top - t.height - 10) + 'px';
+    tipPop.style.setProperty('--arrow-x', (b.left + b.width / 2 - left) + 'px');
+    btn.setAttribute('aria-describedby', 'tip-pop');
+  }
+  function hideTip() { tipPop.classList.remove('show'); }
+  document.querySelectorAll('.week-link-btn[data-tip]').forEach(btn => {
+    btn.addEventListener('mouseenter', () => showTip(btn));
+    btn.addEventListener('focus', () => showTip(btn));
+    btn.addEventListener('mouseleave', hideTip);
+    btn.addEventListener('blur', hideTip);
+  });
+  window.addEventListener('scroll', hideTip, { passive: true });
 </script>
 </body>
 </html>
