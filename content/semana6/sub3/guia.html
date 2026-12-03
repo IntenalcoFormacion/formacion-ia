@@ -1,0 +1,167 @@
+<h3>Publica tu app en Hugging Face Spaces</h3>
+<p class="lead">El enlace <code>gradio.live</code> muere cuando cierras Colab. <strong>Hugging Face Spaces</strong> aloja tu app de Gradio de forma gratuita y permanente, con una dirección fija como <code>https://huggingface.co/spaces/tu-usuario/asistente-intenalco</code>. No necesitas servidor ni tarjeta de crédito para el plan básico.</p>
+
+<figure>
+  <img class="dark" src="../img/spaces.svg" alt="Un Space se construye con app.py, requirements.txt y los secretos; Hugging Face instala, ejecuta y publica la app en una URL fija" />
+  <figcaption>Figura 1. Un Space necesita dos archivos y tus claves guardadas como secretos.</figcaption>
+</figure>
+
+<h4>Paso 1 — Crea tu cuenta y tu Space</h4>
+<ol class="steps">
+  <li>Regístrate en <a href="https://huggingface.co/join" target="_blank">huggingface.co/join</a> y confirma tu correo.</li>
+  <li>Ve a <a href="https://huggingface.co/new-space" target="_blank">huggingface.co/new-space</a>.</li>
+  <li>Completa el formulario:
+    <ul>
+      <li><strong>Space name:</strong> <code>asistente-intenalco</code> (sin espacios ni tildes).</li>
+      <li><strong>Select the Space SDK:</strong> <em>Gradio</em>.</li>
+      <li><strong>Space hardware:</strong> <em>CPU basic · Free</em>. Es suficiente: el trabajo pesado lo hacen las APIs de Claude y Gemini, no tu Space.</li>
+      <li><strong>Visibility:</strong> <em>Private</em> mientras pruebas. Más adelante puedes cambiarlo a <em>Public</em>.</li>
+    </ul>
+  </li>
+  <li>Clic en <strong>Create Space</strong>. Verás una página con instrucciones y la pestaña <em>Files</em>.</li>
+</ol>
+
+<h4>Paso 2 — Guarda tus claves como secretos</h4>
+<p>Igual que en Colab, las claves nunca van en el código. En tu Space:</p>
+<ol class="steps">
+  <li>Abre <strong>Settings</strong> y baja a <strong>Variables and secrets</strong>.</li>
+  <li><strong>New secret</strong> → Name: <code>ANTHROPIC_API_KEY</code>, Value: tu clave de Claude.</li>
+  <li><strong>New secret</strong> → Name: <code>GEMINI_API_KEY</code>, Value: tu clave de Gemini.</li>
+  <li>(Opcional) <strong>New secret</strong> → Name: <code>CLAVE_APP</code>, Value: una contraseña para entrar a la app.</li>
+</ol>
+<p>Dentro del Space, cada secreto aparece como una variable de entorno, así que las librerías los leen solas, igual que en Colab.</p>
+
+<h4>Paso 3 — Crea <code>requirements.txt</code></h4>
+<p>En la pestaña <strong>Files</strong> → <strong>+ Add file</strong> → <strong>Create a new file</strong>. Nómbralo <code>requirements.txt</code> con este contenido (Gradio ya viene instalado en los Spaces de tipo Gradio):</p>
+<pre><code>anthropic
+google-genai</code></pre>
+<p>Clic en <strong>Commit new file to main</strong>.</p>
+
+<h4>Paso 4 — Crea <code>app.py</code></h4>
+<p>Crea otro archivo llamado <code>app.py</code>. Es la app de la guía anterior, pero <strong>autocontenida</strong>: incluye las funciones de IA porque el Space no tiene acceso a tu cuaderno de Colab. Fíjate que ya no aparece <code>google.colab</code> ni <code>share=True</code>.</p>
+<pre><code><span class="k">import</span> os, base64, mimetypes
+<span class="k">import</span> gradio <span class="k">as</span> gr
+<span class="k">import</span> anthropic
+<span class="k">from</span> google <span class="k">import</span> genai
+<span class="k">from</span> google.genai <span class="k">import</span> types
+
+claude = anthropic.Anthropic()        <span class="c"># lee el secreto ANTHROPIC_API_KEY</span>
+gemini = genai.Client()               <span class="c"># lee el secreto GEMINI_API_KEY</span>
+MODELO_CLAUDE = <span class="s">"claude-opus-5-5"</span>
+MODELO_GEMINI = <span class="s">"gemini-flash-latest"</span>
+
+ROL_ACTA = <span class="s">"""Eres secretario académico de INTENALCO. A partir de la transcripción
+de una reunión redactas actas claras y formales en español, con estas secciones:
+1. Temas tratados  2. Decisiones  3. Tareas (responsable · fecha límite)
+4. Pendientes para la próxima reunión. Si un dato no aparece, escribe «No mencionado»."""</span>
+
+
+<span class="k">def</span> texto_de(respuesta):
+    <span class="k">if</span> respuesta.stop_reason == <span class="s">"refusal"</span>:
+        <span class="k">return</span> <span class="s">"El modelo no pudo responder a esta solicitud."</span>
+    <span class="k">return</span> <span class="s">""</span>.join(b.text <span class="k">for</span> b <span class="k">in</span> respuesta.content <span class="k">if</span> b.type == <span class="s">"text"</span>)
+
+
+<span class="k">def</span> leer(ruta, tipo_por_defecto):
+    <span class="k">with</span> open(ruta, <span class="s">"rb"</span>) <span class="k">as</span> f:
+        datos = f.read()
+    <span class="k">return</span> datos, mimetypes.guess_type(ruta)[0] <span class="k">or</span> tipo_por_defecto
+
+
+<span class="k">def</span> imagen_con_claude(ruta, pregunta):
+    datos, tipo = leer(ruta, <span class="s">"image/jpeg"</span>)
+    r = claude.messages.create(
+        model=MODELO_CLAUDE, max_tokens=2000,
+        messages=[{<span class="s">"role"</span>: <span class="s">"user"</span>, <span class="s">"content"</span>: [
+            {<span class="s">"type"</span>: <span class="s">"image"</span>, <span class="s">"source"</span>: {<span class="s">"type"</span>: <span class="s">"base64"</span>, <span class="s">"media_type"</span>: tipo,
+                                         <span class="s">"data"</span>: base64.standard_b64encode(datos).decode()}},
+            {<span class="s">"type"</span>: <span class="s">"text"</span>, <span class="s">"text"</span>: pregunta}]}],
+    )
+    <span class="k">return</span> texto_de(r)
+
+
+<span class="k">def</span> imagen_con_gemini(ruta, pregunta):
+    datos, tipo = leer(ruta, <span class="s">"image/jpeg"</span>)
+    <span class="k">return</span> gemini.models.generate_content(
+        model=MODELO_GEMINI,
+        contents=[types.Part.from_bytes(data=datos, mime_type=tipo), pregunta]).text
+
+
+<span class="k">def</span> analizar_imagen(imagen, instruccion, modelo):
+    <span class="k">if</span> imagen <span class="k">is</span> None:
+        <span class="k">return</span> <span class="s">"⚠️ Primero sube una imagen."</span>
+    <span class="k">if</span> modelo == <span class="s">"Claude"</span>:
+        <span class="k">return</span> imagen_con_claude(imagen, instruccion)
+    <span class="k">return</span> imagen_con_gemini(imagen, instruccion)
+
+
+<span class="k">def</span> procesar_audio(audio):
+    <span class="k">if</span> audio <span class="k">is</span> None:
+        <span class="k">return</span> <span class="s">""</span>, <span class="s">"⚠️ Graba o sube un audio."</span>
+    datos, tipo = leer(audio, <span class="s">"audio/mpeg"</span>)
+    transcripcion = gemini.models.generate_content(
+        model=MODELO_GEMINI,
+        contents=[<span class="s">"Transcribe fielmente este audio en español. Devuelve solo la transcripción."</span>,
+                  types.Part.from_bytes(data=datos, mime_type=tipo)]).text
+    r = claude.messages.create(
+        model=MODELO_CLAUDE, max_tokens=4000, system=ROL_ACTA,
+        messages=[{<span class="s">"role"</span>: <span class="s">"user"</span>, <span class="s">"content"</span>: <span class="s">f"Transcripción:\n\n{transcripcion}"</span>}],
+    )
+    <span class="k">return</span> transcripcion, texto_de(r)
+
+
+<span class="k">with</span> gr.Blocks(title=<span class="s">"Asistente multimodal INTENALCO"</span>) <span class="k">as</span> demo:
+    gr.Markdown(<span class="s">"# 🎓 Asistente multimodal INTENALCO\n"</span>
+                <span class="s">"Analiza fotos con Claude o Gemini y convierte notas de voz en actas."</span>)
+    <span class="k">with</span> gr.Tab(<span class="s">"📷 Analizar imagen"</span>):
+        <span class="k">with</span> gr.Row():
+            <span class="k">with</span> gr.Column():
+                img = gr.Image(type=<span class="s">"filepath"</span>, label=<span class="s">"Imagen"</span>)
+                instr = gr.Textbox(label=<span class="s">"¿Qué quieres saber?"</span>,
+                                   value=<span class="s">"Describe esta imagen en 3 viñetas y sugiere un uso didáctico."</span>)
+                modelo = gr.Radio([<span class="s">"Claude"</span>, <span class="s">"Gemini"</span>], value=<span class="s">"Claude"</span>, label=<span class="s">"Modelo"</span>)
+                btn_img = gr.Button(<span class="s">"Analizar"</span>, variant=<span class="s">"primary"</span>)
+            <span class="k">with</span> gr.Column():
+                salida_img = gr.Markdown()
+        btn_img.click(analizar_imagen, inputs=[img, instr, modelo], outputs=salida_img)
+    <span class="k">with</span> gr.Tab(<span class="s">"🎙️ Audio a acta"</span>):
+        <span class="k">with</span> gr.Row():
+            <span class="k">with</span> gr.Column():
+                aud = gr.Audio(sources=[<span class="s">"microphone"</span>, <span class="s">"upload"</span>], type=<span class="s">"filepath"</span>, label=<span class="s">"Nota de voz"</span>)
+                btn_aud = gr.Button(<span class="s">"Generar acta"</span>, variant=<span class="s">"primary"</span>)
+                trans = gr.Textbox(label=<span class="s">"Transcripción (Gemini)"</span>, lines=6)
+            <span class="k">with</span> gr.Column():
+                acta = gr.Markdown()
+        btn_aud.click(procesar_audio, inputs=aud, outputs=[trans, acta])
+
+<span class="c"># Si definiste el secreto CLAVE_APP, la app pide usuario y contraseña</span>
+clave = os.environ.get(<span class="s">"CLAVE_APP"</span>)
+demo.launch(auth=(<span class="s">"docente"</span>, clave) <span class="k">if</span> clave <span class="k">else</span> None)</code></pre>
+<p>Clic en <strong>Commit new file to main</strong>.</p>
+
+<h4>Paso 5 — Espera la construcción y prueba</h4>
+<ol class="steps">
+  <li>Arriba del Space verás el estado: <em>Building</em> → <em>Running</em>. La primera vez tarda uno o dos minutos.</li>
+  <li>Si aparece <em>Runtime error</em>, abre <strong>Logs</strong> (junto al estado): el último mensaje dice qué falló. Los errores más comunes están en la tabla de abajo.</li>
+  <li>Cuando diga <em>Running</em>, la app aparece en la pestaña <strong>App</strong>. Copia la dirección del navegador: ese es el enlace permanente.</li>
+</ol>
+
+<table>
+  <tr><th>Mensaje en los Logs</th><th>Causa y solución</th></tr>
+  <tr><td><code>ModuleNotFoundError: No module named 'anthropic'</code></td><td>Falta <code>requirements.txt</code> o tiene un error de escritura.</td></tr>
+  <tr><td><code>authentication_error</code> / <code>API key not valid</code></td><td>El secreto no existe, tiene otro nombre o la clave está mal copiada. Revisa <em>Settings → Variables and secrets</em> y reinicia el Space (<em>Settings → Restart this Space</em>).</td></tr>
+  <tr><td><code>404 ... model not found</code></td><td>El nombre del modelo cambió; actualiza <code>MODELO_GEMINI</code> o <code>MODELO_CLAUDE</code>.</td></tr>
+  <tr><td><code>SyntaxError</code> / <code>IndentationError</code></td><td>Se perdió una sangría al copiar. Edita <code>app.py</code> desde la pestaña <em>Files</em>.</td></tr>
+</table>
+
+<h4>Paso 6 — Mantener y actualizar</h4>
+<ul>
+  <li>Cada vez que editas un archivo y haces <em>commit</em>, el Space se reconstruye solo con la nueva versión.</li>
+  <li>En el plan gratuito, un Space sin visitas se «duerme» tras un tiempo; la siguiente persona que entra lo despierta en unos segundos.</li>
+  <li>Para compartir un Space privado con colegas, invítalos a una <em>Organization</em> de Hugging Face, o vuélvelo público protegido con <code>CLAVE_APP</code>.</li>
+</ul>
+
+<div class="callout warn">
+  <span class="callout-title">Un Space público usa tus créditos</span>
+  Cualquier visitante de un Space público consume <strong>tus</strong> claves de API. Protégelo con <code>CLAVE_APP</code>, comparte el enlace solo con tu grupo y revisa periódicamente el consumo en las consolas de Anthropic y Google AI Studio.
+</div>

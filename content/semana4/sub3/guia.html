@@ -16,7 +16,7 @@ print(<span class="s">"Imagen cargada:"</span>, ruta_imagen)</code></pre>
 <p>Usa una foto tomada con tu celular: un tablero, una página de un cuaderno, un equipo del taller. Formatos válidos: JPG, PNG, GIF y WebP (máx. 5&nbsp;MB por imagen).</p>
 
 <h4>Paso 2 — Una función reutilizable</h4>
-<p>Escribimos una función que recibe la ruta de la imagen y la pregunta, y devuelve el texto de Claude. La usaremos también en la app de Gradio.</p>
+<p>Escribimos una función que recibe la ruta de la imagen y la pregunta, y devuelve el texto de Claude. La usaremos también en las sesiones 5 y 6.</p>
 <pre><code><span class="k">import</span> base64, mimetypes
 
 <span class="k">def</span> preguntar_a_claude_sobre_imagen(ruta, pregunta):

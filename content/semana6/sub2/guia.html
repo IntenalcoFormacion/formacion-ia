@@ -1,5 +1,5 @@
 <h3>App multimodal con Gradio</h3>
-<p class="lead">Juntamos todo lo de la semana en una sola aplicación con dos pestañas: una para analizar imágenes eligiendo el modelo (Claude o Gemini) y otra que convierte una nota de voz en un acta. Usaremos <code>gr.Blocks</code>, que permite organizar la página a nuestro gusto.</p>
+<p class="lead">Juntamos todo lo de las sesiones 4 y 5 en una sola aplicación con dos pestañas: una para analizar imágenes eligiendo el modelo (Claude o Gemini) y otra que convierte una nota de voz en un acta. Usaremos <code>gr.Blocks</code>, que permite organizar la página a nuestro gusto.</p>
 
 <figure>
   <img src="../img/gradio-app2-imagen.png" alt="Captura de la app multimodal: pestaña de análisis de imagen" />
@@ -15,7 +15,7 @@
 </table>
 
 <h4>Paso 1 — Las funciones que conectan la interfaz con la IA</h4>
-<p>Estas funciones usan lo construido en las guías 3, 4 y 5 (ejecuta esas celdas primero). Además validan que el usuario sí haya cargado algo:</p>
+<p>Estas funciones usan lo construido en las sesiones 4 y 5: <code>preguntar_a_claude_sobre_imagen</code>, <code>preguntar_a_gemini_sobre_imagen</code> y <code>audio_a_acta</code> (ejecuta esas celdas primero). Además validan que el usuario sí haya cargado algo:</p>
 <pre><code><span class="k">import</span> gradio <span class="k">as</span> gr
 
 <span class="k">def</span> analizar_imagen(imagen, instruccion, modelo):
@@ -76,7 +76,7 @@ demo.launch(share=True)</code></pre>
 <h4>Paso 3 — Comparte tu prototipo</h4>
 <ul>
   <li><strong>Enlace temporal:</strong> <code>demo.launch(share=True)</code> genera un enlace <code>*.gradio.live</code> válido mientras el cuaderno esté abierto (máx. 72 h). Ideal para mostrarlo en clase.</li>
-  <li><strong>Publicación permanente:</strong> en <a href="https://huggingface.co/spaces" target="_blank">Hugging Face Spaces</a> crea un <em>Space</em> de tipo Gradio, sube un archivo <code>app.py</code> con todo el código y un <code>requirements.txt</code> con <code>anthropic</code> y <code>google-genai</code>. Las claves se guardan en <em>Settings → Variables and secrets</em> del Space, nunca en el código.</li>
+  <li><strong>Publicación permanente:</strong> en <a href="https://huggingface.co/spaces" target="_blank">Hugging Face Spaces</a>, con una dirección fija que no depende de tu cuaderno. Lo hacemos paso a paso en la guía siguiente.</li>
 </ul>
 
 <div class="callout warn">

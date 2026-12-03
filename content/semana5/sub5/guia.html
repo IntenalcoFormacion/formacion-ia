@@ -1,0 +1,33 @@
+<h3>Reto de la sesión</h3>
+<p class="lead">Construye un flujo completo en Python que tome una carpeta de archivos de tu trabajo real, extraiga datos estructurados con IA y los deje guardados en NocoDB. Es el equivalente en código del flujo de la sesión 3, ahora con imágenes o audio.</p>
+
+<h4>Elige un escenario</h4>
+<table>
+  <tr><th>Escenario</th><th>Archivos de entrada</th><th>Molde sugerido (campos)</th></tr>
+  <tr><td><strong>Inventario de laboratorio</strong></td><td>10+ fotos de equipos</td><td>nombre, categoria, estado_visible, requiere_mantenimiento, riesgos</td></tr>
+  <tr><td><strong>Revisión de talleres</strong></td><td>10+ fotos de ejercicios resueltos a mano</td><td>estudiante, ejercicio, es_correcto, error_principal, retroalimentacion</td></tr>
+  <tr><td><strong>Actas de reuniones</strong></td><td>3+ notas de voz de reuniones</td><td>fecha, temas, decisiones, tareas (responsable, fecha)</td></tr>
+  <tr><td><strong>Lectura de formatos</strong></td><td>10+ fotos de facturas, remisiones o formularios</td><td>fecha, proveedor, nit, valor_total, concepto</td></tr>
+</table>
+
+<h4>Lo que debe hacer tu flujo</h4>
+<ol class="steps">
+  <li>Definir un molde Pydantic con al menos 5 campos, incluyendo un <code>Literal</code> o un <code>bool</code>.</li>
+  <li>Procesar todos los archivos de un <code>.zip</code> con un bucle que tenga pausa y <code>try/except</code>.</li>
+  <li>Mostrar un resumen con pandas (por ejemplo, <code>value_counts()</code> de un campo).</li>
+  <li>Enviar los registros válidos a una tabla de NocoDB.</li>
+  <li><strong>Extra:</strong> encadenar dos modelos — por ejemplo, Gemini transcribe y Claude extrae el molde, o Claude extrae y Gemini verifica.</li>
+</ol>
+
+<h4>Control de calidad</h4>
+<p>Revisa manualmente <strong>5 registros</strong> al azar (<code>tabla.sample(5)</code>) contra los archivos originales y anota:</p>
+<ul>
+  <li>¿Cuántos campos estaban correctos de los 25 revisados?</li>
+  <li>¿Qué tipo de error fue más frecuente (dato ilegible, dato inventado, categoría equivocada)?</li>
+  <li>¿Qué cambio en la instrucción o en el molde lo redujo?</li>
+</ul>
+
+<div class="callout">
+  <span class="callout-title">Prepárate para la sesión 6</span>
+  En la próxima sesión le pondremos una interfaz web a este flujo con Gradio, para que un colega pueda usarlo sin abrir Colab. Deja tus funciones ordenadas y con nombres claros.
+</div>

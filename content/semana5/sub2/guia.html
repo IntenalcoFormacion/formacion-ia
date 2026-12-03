@@ -1,0 +1,109 @@
+<h3>Salidas estructuradas (JSON)</h3>
+<p class="lead">Un párrafo bien escrito es ideal para una persona, pero un programa necesita <strong>datos con forma fija</strong>: siempre los mismos campos, con el tipo correcto. En esta guía le damos al modelo un «molde» y la API garantiza que la respuesta encaje en él.</p>
+
+<figure>
+  <img class="dark" src="../img/estructurado.svg" alt="Texto libre frente a datos estructurados que encajan en un molde y llegan a una tabla" />
+  <figcaption>Figura 1. Con un molde (esquema), la respuesta llega lista para una tabla, un CSV o NocoDB.</figcaption>
+</figure>
+
+<h4>¿Por qué no basta con pedir «responde en JSON»?</h4>
+<p>En la sesión 4 pedimos JSON en la instrucción y lo convertimos con <code>json.loads</code>. Funciona casi siempre, pero a veces el modelo agrega una frase antes, olvida un campo o escribe <code>"bueno"</code> en un campo donde esperábamos <code>"Bueno"</code>. Cuando procesas 200 archivos, «casi siempre» significa varios errores. Las <strong>salidas estructuradas</strong> lo resuelven: la API solo devuelve respuestas que cumplen el esquema.</p>
+
+<p>Ejecuta la <strong>celda de arranque</strong> de la guía 1 de esta sesión y sube una foto de un equipo o material de laboratorio:</p>
+<pre><code>subidos = files.upload()
+ruta_imagen = list(subidos.keys())[0]</code></pre>
+
+<h4>Paso 1 — Define el molde con Pydantic</h4>
+<p><strong>Pydantic</strong> (ya viene instalado con las librerías) permite describir un registro como una clase de Python. Cada atributo es un campo con su tipo:</p>
+<pre><code><span class="k">from</span> pydantic <span class="k">import</span> BaseModel
+<span class="k">from</span> typing <span class="k">import</span> Literal
+
+<span class="k">class</span> FichaEquipo(BaseModel):
+    nombre: str
+    categoria: str
+    estado_visible: Literal[<span class="s">"bueno"</span>, <span class="s">"regular"</span>, <span class="s">"malo"</span>]   <span class="c"># solo estos tres valores</span>
+    riesgos_de_seguridad: list[str]
+    requiere_mantenimiento: bool
+    observaciones: str</code></pre>
+<table>
+  <tr><th>Tipo en Python</th><th>Qué significa</th><th>Ejemplo de valor</th></tr>
+  <tr><td><code>str</code></td><td>texto</td><td><code>"Osciloscopio"</code></td></tr>
+  <tr><td><code>int</code> / <code>float</code></td><td>número entero / decimal</td><td><code>3</code> / <code>4.5</code></td></tr>
+  <tr><td><code>bool</code></td><td>sí o no</td><td><code>True</code></td></tr>
+  <tr><td><code>list[str]</code></td><td>lista de textos</td><td><code>["cable pelado", "sin tierra"]</code></td></tr>
+  <tr><td><code>Literal[...]</code></td><td>uno de varios valores permitidos</td><td><code>"regular"</code></td></tr>
+</table>
+
+<h4>Paso 2 — Claude con salida estructurada</h4>
+<p>En lugar de <code>messages.create</code> usamos <code>messages.parse</code> y le pasamos el molde en <code>output_format</code>. La respuesta llega en <code>parsed_output</code> como un objeto de Python ya validado (usa <code>bloque_imagen</code> de la celda de arranque):</p>
+<pre><code><span class="k">def</span> ficha_con_claude(ruta_imagen):
+    respuesta = claude.messages.parse(
+        model=MODELO_CLAUDE,
+        max_tokens=2000,
+        messages=[{
+            <span class="s">"role"</span>: <span class="s">"user"</span>,
+            <span class="s">"content"</span>: [
+                bloque_imagen(ruta_imagen),
+                {<span class="s">"type"</span>: <span class="s">"text"</span>, <span class="s">"text"</span>: <span class="s">"Elabora la ficha técnica de este equipo de laboratorio, en español."</span>},
+            ],
+        }],
+        output_format=FichaEquipo,
+    )
+    <span class="k">return</span> respuesta.parsed_output
+
+ficha = ficha_con_claude(ruta_imagen)
+print(ficha.nombre, <span class="s">"→"</span>, ficha.estado_visible)
+print(ficha.model_dump())     <span class="c"># como diccionario, listo para guardar</span></code></pre>
+
+<h4>Paso 3 — Gemini con salida estructurada</h4>
+<p>Gemini acepta el mismo molde en su configuración. Esto funciona igual con audio: cambia la imagen por una nota de voz y el molde por, por ejemplo, <code>Acta</code>.</p>
+<pre><code><span class="k">def</span> ficha_con_gemini(ruta_imagen):
+    respuesta = gemini.models.generate_content(
+        model=MODELO_GEMINI,
+        contents=[parte_archivo(ruta_imagen, <span class="s">"image/jpeg"</span>),
+                  <span class="s">"Elabora la ficha técnica de este equipo de laboratorio, en español."</span>],
+        config=types.GenerateContentConfig(
+            response_mime_type=<span class="s">"application/json"</span>,
+            response_schema=FichaEquipo,
+        ),
+    )
+    <span class="k">return</span> respuesta.parsed
+
+print(ficha_con_gemini(ruta_imagen))</code></pre>
+
+<h4>Paso 4 — Un molde para actas (audio → datos)</h4>
+<p>Los moldes pueden anidarse: un acta tiene una lista de tareas y cada tarea tiene sus propios campos.</p>
+<pre><code><span class="k">class</span> Tarea(BaseModel):
+    descripcion: str
+    responsable: str
+    fecha_limite: str          <span class="c"># "No mencionada" si no aparece</span>
+
+<span class="k">class</span> Acta(BaseModel):
+    temas: list[str]
+    decisiones: list[str]
+    tareas: list[Tarea]
+
+r = gemini.models.generate_content(
+    model=MODELO_GEMINI,
+    contents=[<span class="s">"Extrae el acta de esta reunión. Si un dato no aparece escribe 'No mencionada'."</span>,
+              parte_archivo(ruta_audio, <span class="s">"audio/mpeg"</span>)],
+    config=types.GenerateContentConfig(response_mime_type=<span class="s">"application/json"</span>, response_schema=Acta),
+)
+acta = r.parsed
+<span class="k">for</span> t <span class="k">in</span> acta.tareas:
+    print(<span class="s">f"- {t.descripcion} · {t.responsable} · {t.fecha_limite}"</span>)</code></pre>
+
+<div class="callout">
+  <span class="callout-title">Buenas prácticas para diseñar el molde</span>
+  <ul>
+    <li>Usa nombres de campo claros: el modelo los lee como parte de la instrucción.</li>
+    <li>Prefiere <code>Literal[...]</code> a texto libre cuando las opciones son fijas: así podrás filtrar y contar después.</li>
+    <li>Da una salida para «no sé» (<code>"No mencionada"</code>, <code>"ilegible"</code>) para que el modelo no invente.</li>
+    <li>Empieza con pocos campos; agrega más cuando funcione.</li>
+  </ul>
+</div>
+
+<div class="callout warn">
+  <span class="callout-title">Estructura no es lo mismo que verdad</span>
+  El esquema garantiza la <em>forma</em> de la respuesta, no que el contenido sea correcto. Revisa una muestra de resultados antes de confiar en ellos.
+</div>

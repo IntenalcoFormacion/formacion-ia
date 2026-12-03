@@ -1,5 +1,5 @@
 <h3>¿Qué es un modelo multimodal?</h3>
-<p class="lead">Hasta ahora usamos la IA a través de n8n y de Claude en el navegador. Esta semana hablamos con los modelos directamente desde Python, y les enviamos algo más que texto: fotografías y grabaciones de audio.</p>
+<p class="lead">Hasta ahora usamos la IA a través de n8n y de Claude en el navegador. En esta sesión hablamos con los modelos directamente desde Python, y les enviamos algo más que texto: fotografías y grabaciones de audio.</p>
 
 <h4>De texto a «muchos modos»</h4>
 <p>Un <strong>modelo multimodal</strong> es un modelo de lenguaje capaz de recibir, en un mismo mensaje, distintos tipos de información —texto, imágenes, audio, documentos— y razonar sobre todos ellos a la vez. La respuesta sigue siendo texto, pero ese texto puede describir una foto, transcribir una nota de voz o comparar ambas.</p>
@@ -18,7 +18,7 @@
   <tr><td>Audio (MP3, WAV, OGG, M4A…)</td><td>— (no recibe audio directamente)</td><td>✔</td></tr>
   <tr><td>Video</td><td>—</td><td>✔</td></tr>
 </table>
-<p>Por eso en esta semana usamos los dos: <strong>Gemini</strong> para «escuchar» y <strong>Claude</strong> para analizar imágenes y redactar. En la guía 5 los encadenamos.</p>
+<p>Por eso en este bloque usamos los dos: <strong>Gemini</strong> para «escuchar» y <strong>Claude</strong> para analizar imágenes y redactar. En la sesión 5 los encadenamos.</p>
 
 <h4>Ideas de uso en el aula y la institución</h4>
 <ul>
@@ -30,15 +30,13 @@
 </ul>
 
 <h4>¿Por qué la API y no el chat?</h4>
-<p>El chat es perfecto para una consulta puntual. La <strong>API</strong> (interfaz de programación) permite que <em>nuestro propio programa</em> haga la consulta: procesar 200 fotos sin copiar y pegar, integrar la respuesta en una base de datos o construir una aplicación para otras personas. Es exactamente lo que hizo n8n por nosotros en las semanas 2 y 3; ahora lo hacemos con unas pocas líneas de código.</p>
+<p>El chat es perfecto para una consulta puntual. La <strong>API</strong> (interfaz de programación) permite que <em>nuestro propio programa</em> haga la consulta: procesar 200 fotos sin copiar y pegar, integrar la respuesta en una base de datos o construir una aplicación para otras personas. Es exactamente lo que hizo n8n por nosotros en las sesiones 2 y 3; ahora lo hacemos con unas pocas líneas de código.</p>
 
-<h4>Ruta de la semana</h4>
+<h4>Ruta de las sesiones 4, 5 y 6</h4>
 <ol class="steps">
-  <li><strong>Prepara el entorno</strong>: Google Colab y tus claves de Claude y Gemini.</li>
-  <li><strong>Claude + imágenes</strong>: describe y extrae datos de una foto.</li>
-  <li><strong>Gemini + audio e imágenes</strong>: transcribe y resume una nota de voz.</li>
-  <li><strong>Encadena</strong> ambos modelos en un mini flujo.</li>
-  <li><strong>Gradio</strong>: convierte todo en una app web con botones, en minutos.</li>
+  <li><strong>Sesión 4 — Modelos multimodales:</strong> prepara Colab y tus claves; envía imágenes a Claude y a Gemini; transcribe y resume audio con Gemini.</li>
+  <li><strong>Sesión 5 — Flujos en Python:</strong> encadena ambos modelos, obtén datos estructurados (JSON), procesa carpetas completas y guarda en NocoDB.</li>
+  <li><strong>Sesión 6 — Prototipos con Gradio:</strong> convierte tus flujos en una app web y publícala en Hugging Face Spaces.</li>
 </ol>
 
 <div class="callout">

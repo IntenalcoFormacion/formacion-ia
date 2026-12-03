@@ -1,0 +1,88 @@
+<h3>Procesa archivos en lote</h3>
+<p class="lead">La IA se vuelve realmente útil cuando hace por ti una tarea repetitiva: revisar 40 fotos de equipos, transcribir 15 notas de voz o leer 60 formatos escaneados. En esta guía recorremos una carpeta completa, aplicamos la misma función a cada archivo y reunimos todo en una tabla que puedes descargar como Excel o CSV.</p>
+
+<figure>
+  <img class="dark" src="../img/lote.svg" alt="Carpeta con archivos, un bucle que procesa uno por uno con pausa y manejo de errores, y una tabla de resultados" />
+  <figcaption>Figura 2. El patrón de lote: recorrer → procesar → pausar → acumular → exportar.</figcaption>
+</figure>
+
+<div class="callout">
+  <span class="callout-title">¿Te suena?</span>
+  Es el mismo flujo de la sesión 3 en n8n: <em>NocoDB Search</em> entregaba varios registros, los nodos LLM procesaban cada uno y el nodo <em>Wait</em> respetaba los límites de la API. Ahora el «bucle» es un <code>for</code> de Python.
+</div>
+
+<h4>Paso 1 — Sube una carpeta comprimida</h4>
+<p>Colab sube archivos sueltos; para muchos archivos es más cómodo comprimirlos en un <code>.zip</code> (clic derecho → <em>Comprimir</em> en tu computador) y descomprimirlos en Colab:</p>
+<pre><code><span class="k">import</span> zipfile, pathlib
+
+subidos = files.upload()                     <span class="c"># elige tu archivo .zip</span>
+nombre_zip = list(subidos.keys())[0]
+zipfile.ZipFile(nombre_zip).extractall(<span class="s">"lote"</span>)
+
+EXTENSIONES = {<span class="s">".jpg"</span>, <span class="s">".jpeg"</span>, <span class="s">".png"</span>, <span class="s">".webp"</span>}
+archivos = sorted(p <span class="k">for</span> p <span class="k">in</span> pathlib.Path(<span class="s">"lote"</span>).rglob(<span class="s">"*"</span>)
+                  <span class="k">if</span> p.suffix.lower() <span class="k">in</span> EXTENSIONES)
+print(len(archivos), <span class="s">"imágenes encontradas"</span>)</code></pre>
+<p>Para audios cambia las extensiones por <code>{".mp3", ".m4a", ".ogg", ".wav", ".opus"}</code>.</p>
+
+<h4>Paso 2 — El bucle con pausa y manejo de errores</h4>
+<p>Usamos <code>ficha_con_claude</code> de la guía anterior. Dos detalles hacen que el bucle sea robusto:</p>
+<ul>
+  <li><strong><code>time.sleep</code></strong>: una pausa entre peticiones para no superar el límite de solicitudes por minuto de tu cuenta.</li>
+  <li><strong><code>try / except</code></strong>: si un archivo falla (foto dañada, error de red), se anota el error y el bucle <em>continúa</em> con el siguiente en lugar de detenerse.</li>
+</ul>
+<pre><code><span class="k">import</span> time
+
+resultados = []
+<span class="k">for</span> i, ruta <span class="k">in</span> enumerate(archivos, start=1):
+    print(<span class="s">f"[{i}/{len(archivos)}] {ruta.name} ..."</span>, end=<span class="s">" "</span>)
+    <span class="k">try</span>:
+        ficha = ficha_con_claude(str(ruta))
+        fila = {<span class="s">"archivo"</span>: ruta.name, **ficha.model_dump()}
+        fila[<span class="s">"riesgos_de_seguridad"</span>] = <span class="s">"; "</span>.join(fila[<span class="s">"riesgos_de_seguridad"</span>])
+        fila[<span class="s">"error"</span>] = <span class="s">""</span>
+        print(<span class="s">"✔"</span>)
+    <span class="k">except</span> Exception <span class="k">as</span> e:
+        fila = {<span class="s">"archivo"</span>: ruta.name, <span class="s">"error"</span>: str(e)[:200]}
+        print(<span class="s">"✖"</span>, e)
+    resultados.append(fila)
+    time.sleep(2)                            <span class="c"># pausa entre peticiones</span></code></pre>
+
+<h4>Paso 3 — Convierte los resultados en una tabla</h4>
+<p><strong>pandas</strong> (ya instalado en Colab) es la «hoja de cálculo» de Python:</p>
+<pre><code><span class="k">import</span> pandas <span class="k">as</span> pd
+
+tabla = pd.DataFrame(resultados)
+tabla.head(10)                               <span class="c"># muestra las primeras 10 filas</span></code></pre>
+<p>Algunas preguntas que ya puedes responder con una línea:</p>
+<pre><code>tabla[<span class="s">"estado_visible"</span>].value_counts()               <span class="c"># ¿cuántos equipos en cada estado?</span>
+tabla[tabla[<span class="s">"requiere_mantenimiento"</span>] == True]        <span class="c"># solo los que necesitan mantenimiento</span>
+tabla[tabla[<span class="s">"error"</span>] != <span class="s">""</span>]                          <span class="c"># los archivos que fallaron</span></code></pre>
+
+<h4>Paso 4 — Descarga como Excel o CSV</h4>
+<pre><code>tabla.to_excel(<span class="s">"inventario.xlsx"</span>, index=False)
+files.download(<span class="s">"inventario.xlsx"</span>)
+
+<span class="c"># o, si prefieres CSV (se abre en Excel y se importa en NocoDB):</span>
+tabla.to_csv(<span class="s">"inventario.csv"</span>, index=False, encoding=<span class="s">"utf-8-sig"</span>)
+files.download(<span class="s">"inventario.csv"</span>)</code></pre>
+
+<h4>Variación: lote de audios</h4>
+<p>Con la función <code>audio_a_acta</code> de la guía 1 puedes procesar una carpeta de notas de voz y guardar una fila por audio con su transcripción y su acta:</p>
+<pre><code>AUDIO = {<span class="s">".mp3"</span>, <span class="s">".m4a"</span>, <span class="s">".ogg"</span>, <span class="s">".wav"</span>, <span class="s">".opus"</span>}
+archivos_de_audio = sorted(p <span class="k">for</span> p <span class="k">in</span> pathlib.Path(<span class="s">"lote"</span>).rglob(<span class="s">"*"</span>)
+                           <span class="k">if</span> p.suffix.lower() <span class="k">in</span> AUDIO)
+filas = []
+<span class="k">for</span> ruta <span class="k">in</span> archivos_de_audio:
+    <span class="k">try</span>:
+        texto, acta = audio_a_acta(str(ruta))
+        filas.append({<span class="s">"archivo"</span>: ruta.name, <span class="s">"transcripcion"</span>: texto, <span class="s">"acta"</span>: acta})
+    <span class="k">except</span> Exception <span class="k">as</span> e:
+        filas.append({<span class="s">"archivo"</span>: ruta.name, <span class="s">"error"</span>: str(e)[:200]})
+    time.sleep(3)
+pd.DataFrame(filas).to_excel(<span class="s">"actas.xlsx"</span>, index=False)</code></pre>
+
+<div class="callout warn">
+  <span class="callout-title">Prueba en pequeño antes de procesar todo</span>
+  Ejecuta primero el bucle con 3 archivos (<code>archivos[:3]</code>), revisa los resultados y ajusta la instrucción o el molde. Cada archivo procesado consume créditos de tu clave.
+</div>

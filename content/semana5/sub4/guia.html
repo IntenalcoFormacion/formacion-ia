@@ -1,0 +1,68 @@
+<h3>Guarda los resultados en NocoDB</h3>
+<p class="lead">Un Excel descargado se queda en tu computador. Si los resultados van a una tabla de <strong>NocoDB</strong> (sesión 1), quedan disponibles para todo tu equipo, puedes filtrarlos, relacionarlos con otras tablas y dispararlos hacia flujos de n8n (sesiones 2 y 3). Lo haremos con la API de NocoDB y unas pocas líneas de Python.</p>
+
+<figure>
+  <img class="dark" src="../img/nocodb.svg" alt="Python envía filas a la API de NocoDB con el token xc-token y aparecen como registros en la tabla" />
+  <figcaption>Figura 3. Python envía cada fila a la API de NocoDB, que la guarda como un registro nuevo.</figcaption>
+</figure>
+
+<h4>Paso 1 — Crea la tabla de destino</h4>
+<p>En NocoDB crea una tabla <code>Inventario IA</code> con estos campos (los mismos nombres que en el molde <code>FichaEquipo</code>, más el nombre del archivo):</p>
+<table>
+  <tr><th>Campo</th><th>Tipo en NocoDB</th></tr>
+  <tr><td><code>archivo</code></td><td>SingleLineText (o el campo <em>Title</em>, renombrado)</td></tr>
+  <tr><td><code>nombre</code></td><td>SingleLineText</td></tr>
+  <tr><td><code>categoria</code></td><td>SingleLineText</td></tr>
+  <tr><td><code>estado_visible</code></td><td>SingleSelect con opciones <code>bueno</code>, <code>regular</code>, <code>malo</code></td></tr>
+  <tr><td><code>riesgos_de_seguridad</code></td><td>LongText</td></tr>
+  <tr><td><code>requiere_mantenimiento</code></td><td>Checkbox</td></tr>
+  <tr><td><code>observaciones</code></td><td>LongText</td></tr>
+</table>
+<div class="callout">
+  <span class="callout-title">Atajo</span>
+  También puedes importar en NocoDB el <code>inventario.csv</code> de la guía anterior: NocoDB crea la tabla con las columnas automáticamente. Luego ajusta los tipos de campo.
+</div>
+
+<h4>Paso 2 — Consigue el token y el ID de la tabla</h4>
+<ol class="steps">
+  <li><strong>Token:</strong> es el mismo token de API que creaste en la sesión 3 (perfil → <em>API Tokens</em>). Guárdalo en los Secretos 🔑 de Colab como <code>NOCODB_TOKEN</code>.</li>
+  <li><strong>ID de la tabla:</strong> abre la tabla en NocoDB y entra a <em>Detalles</em> (<em>Details</em>) → <em>API Snippets</em>. Verás una dirección como <code>https://app.nocodb.com/api/v2/tables/<strong>m1a2b3c4d5</strong>/records</code>: el texto entre <code>tables/</code> y <code>/records</code> es el ID.</li>
+</ol>
+
+<h4>Paso 3 — Envía un registro de prueba</h4>
+<p>Usamos la librería <code>requests</code> (ya instalada) para hacer una petición <strong>POST</strong>, que en una API significa «crear»:</p>
+<pre><code><span class="k">import</span> requests
+
+NOCODB_URL   = <span class="s">"https://app.nocodb.com"</span>        <span class="c"># o la URL de tu instancia</span>
+TABLA_ID     = <span class="s">"m1a2b3c4d5"</span>                     <span class="c"># ← reemplaza por el ID de tu tabla</span>
+NOCODB_TOKEN = userdata.get(<span class="s">"NOCODB_TOKEN"</span>)
+
+ENDPOINT = <span class="s">f"{NOCODB_URL}/api/v2/tables/{TABLA_ID}/records"</span>
+HEADERS  = {<span class="s">"xc-token"</span>: NOCODB_TOKEN, <span class="s">"Content-Type"</span>: <span class="s">"application/json"</span>}
+
+prueba = {<span class="s">"archivo"</span>: <span class="s">"prueba.jpg"</span>, <span class="s">"nombre"</span>: <span class="s">"Registro de prueba"</span>, <span class="s">"estado_visible"</span>: <span class="s">"bueno"</span>}
+r = requests.post(ENDPOINT, headers=HEADERS, json=prueba)
+print(r.status_code, r.json())</code></pre>
+<p>Si ves <code>200</code> y un <code>Id</code>, revisa la tabla en NocoDB: el registro debe aparecer. Si ves <code>401</code>, el token es incorrecto; si ves <code>404</code>, revisa el ID de la tabla.</p>
+
+<h4>Paso 4 — Envía todos los resultados del lote</h4>
+<p>La API acepta una <strong>lista</strong> de registros en una sola petición. Enviamos los resultados de la guía anterior en grupos de 50, solo los que no tuvieron error:</p>
+<pre><code>registros = tabla[tabla[<span class="s">"error"</span>] == <span class="s">""</span>].drop(columns=[<span class="s">"error"</span>]).to_dict(orient=<span class="s">"records"</span>)
+
+<span class="k">for</span> inicio <span class="k">in</span> range(0, len(registros), 50):
+    grupo = registros[inicio:inicio + 50]
+    r = requests.post(ENDPOINT, headers=HEADERS, json=grupo)
+    r.raise_for_status()                      <span class="c"># se detiene con un mensaje claro si algo falla</span>
+    print(<span class="s">f"Enviados {inicio + len(grupo)} de {len(registros)}"</span>)</code></pre>
+
+<h4>Paso 5 — Leer desde NocoDB (el camino inverso)</h4>
+<p>Con una petición <strong>GET</strong> puedes traer registros para procesarlos con IA, como hacía el nodo <em>NocoDB Search</em> de la sesión 3:</p>
+<pre><code>r = requests.get(ENDPOINT, headers=HEADERS,
+                 params={<span class="s">"where"</span>: <span class="s">"(estado_visible,eq,malo)"</span>, <span class="s">"limit"</span>: 25})
+<span class="k">for</span> fila <span class="k">in</span> r.json()[<span class="s">"list"</span>]:
+    print(fila[<span class="s">"nombre"</span>], <span class="s">"→"</span>, fila[<span class="s">"observaciones"</span>])</code></pre>
+
+<div class="callout warn">
+  <span class="callout-title">Los nombres deben coincidir</span>
+  Las claves del diccionario de Python (<code>"estado_visible"</code>) deben escribirse exactamente igual que los campos de NocoDB, incluyendo mayúsculas y tildes. Si NocoDB ignora un dato, casi siempre es por esto. La sección <em>API Snippets</em> de NocoDB muestra los nombres exactos que espera.
+</div>
